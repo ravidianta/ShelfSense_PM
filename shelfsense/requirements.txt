@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0
+opencv-python-headless
+numpy
+python-multipart
+requests
+httpx
+psycopg2-binary  # only needed if DATABASE_URL points to PostgreSQL

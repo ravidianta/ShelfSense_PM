@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div id="nav"></div><h1>Alerts</h1>
+<ul><li>Critical: <b id="c-critical"></b> (needs immediate action)</li><li>High priority: <b id="c-high"></b> (restock recommended)</li><li>Other alerts: <b id="c-other"></b> (review required)</li></ul>
+<div id="filters"><button data-s="all">All alerts</button> <button data-s="unresolved">Unresolved</button> <button data-s="resolved">Resolved</button></div>
+<h3>All notifications</h3><table id="list" border="1"></table>
+<script src="/app.js"></script><script>
+layout('alerts', 'Alerts');
+let state = 'unresolved';
+async function load() {
+  const d = await api('/alerts?state=' + state);
+  c_critical.textContent = d.counts.critical; c_high.textContent = d.counts.high; c_other.textContent = d.counts.other;
+  list.innerHTML = d.alerts.map(a => `<tr><td>Aisle ${a.aisle} - ${a.category}<br>${a.product} - Shelf ${a.shelf_code}<br>${a.message}</td>
+    <td>${a.severity}</td><td>${ago(a.ts)}</td><td>${a.resolved ? 'Resolved' : `<button data-id="${a.id}">Review / resolve</button>`}</td></tr>`).join('');
+}
+filters.onclick = e => { if (e.target.dataset.s) { state = e.target.dataset.s; load(); } };
+list.onclick = async e => { if (e.target.dataset.id) { await api(`/alerts/${e.target.dataset.id}/resolve`, { method: 'POST' }); load(); } };
+load(); setInterval(load, 10000);
+</script></body></html>

@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div id="nav"></div><h1>Reports</h1>
+<h3>Shelf availability trend</h3><table id="trend" border="1"></table><!-- frontend teammate: turn into a bar chart -->
+<h3>Weekly summary</h3>
+<ul><li>Total scans: <b id="s-scans"></b></li><li>Aisles covered: <b id="s-aisles"></b></li><li>Issues detected: <b id="s-issues"></b></li>
+<li>Issues resolved: <b id="s-resolved"></b></li><li>Average availability: <b id="s-avg"></b>%</li></ul>
+<a id="export" href="/api/reports/export">Export report (CSV)</a>
+<h3>Recent scan activity</h3><table id="recent" border="1"></table>
+<script src="/app.js"></script><script>
+layout('reports', 'Reports');
+(async () => {
+  const d = await api('/reports');
+  trend.innerHTML = '<tr><th>Day</th><th>Availability</th></tr>' + d.trend.map(t => `<tr><td>${t.date}</td><td>${t.availability}%</td></tr>`).join('');
+  s_scans.textContent = d.summary.total_scans; s_aisles.textContent = d.summary.aisles_covered; s_issues.textContent = d.summary.issues_detected;
+  s_resolved.textContent = d.summary.issues_resolved; s_avg.textContent = d.summary.avg_availability;
+  recent.innerHTML = d.recent_scans.map(r => `<tr><td>${new Date(r.ts).toLocaleString()}</td><td>Aisle ${r.aisle} - ${r.product}</td><td>${LABEL[r.status]}</td><td>${r.occupied}/${r.total}</td></tr>`).join('');
+})();
+</script></body></html>

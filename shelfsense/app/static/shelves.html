@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div id="nav"></div><h1>Shelf monitoring</h1>
+<div id="filters"><button data-s="">All shelves</button> <button data-s="empty">Empty</button> <button data-s="low">Low stock</button> <button data-s="in_stock">In stock</button>
+ Search products <input id="search"></div>
+<h3>Upload a shelf image (simulates a robot scan)</h3>
+<form id="upload"><select id="shelf-select"></select> <input type="file" id="file" accept="image/*" required> <button>Analyse</button></form>
+<div id="upload-result"></div>
+<h3>Latest shelf capture</h3><div id="capture"><img id="capture-img" style="max-width:480px;display:none"><div id="capture-zones"></div><p id="capture-info"></p></div>
+<h3>Detected shelf conditions</h3><table id="conditions" border="1"></table>
+<script src="/app.js"></script><script>
+layout('shelves', 'Shelf monitoring');
+let status = '';
+async function load() {
+  const rows = await api(`/shelves?status=${status}&q=${encodeURIComponent(search.value)}`);
+  conditions.innerHTML = rows.map(s => `<tr><td>${s.category} - Aisle ${s.aisle}<br>${s.product}</td><td>${LABEL[s.status]}</td>
+    <td>${s.occupied} / ${s.total} facings</td><td><a href="#" data-id="${s.id}">View details</a></td></tr>`).join('');
+  document.getElementById('shelf-select').innerHTML = rows.map(s => `<option value="${s.id}">Aisle ${s.aisle} - ${s.product} (${s.code})</option>`).join('');
+}
+async function detail(id) {
+  const d = await api('/shelves/' + id);
+  capture_info.textContent = `Aisle ${d.aisle} - Shelf ${d.code}: ${d.occupied}/${d.total} facings, ${LABEL[d.status]}, confidence ${(d.confidence * 100).toFixed(1)}%`;
+  capture_zones.innerHTML = d.zones.map(z => `<span style="display:inline-block;width:28px;height:28px;margin:1px;background:${z.occupied ? '#9d9' : '#f99'}" title="zone ${z.zone}"></span>`).join('');
+  capture_img.style.display = d.scan_id ? 'block' : 'none'; capture_img.src = `/api/scans/${d.scan_id}/image`; capture_img.onerror = () => capture_img.style.display = 'none';
+}
+conditions.onclick = e => { if (e.target.dataset.id) { e.preventDefault(); detail(e.target.dataset.id); } };
+filters.onclick = e => { if (e.target.dataset.s !== undefined) { status = e.target.dataset.s; load(); } };
+search.oninput = load;
+upload.onsubmit = async e => {
+  e.preventDefault();
+  const fd = new FormData(); fd.append('shelf_id', document.getElementById('shelf-select').value); fd.append('file', file.files[0]);
+  try {
+    const r = await api('/scans', { method: 'POST', body: fd });
+    upload_result.textContent = `${LABEL[r.scan.status]}: ${r.scan.occupied}/${r.scan.total} facings (change ${r.change >= 0 ? '+' : ''}${r.change})` + (r.alert ? ` - ALERT: ${r.alert.message}` : '');
+    load(); detail(fd.get('shelf_id'));
+  } catch (err) { upload_result.textContent = 'Error: ' + err.message; }
+};
+load();
+</script></body></html>

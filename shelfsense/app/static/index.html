@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div id="nav"></div><h1>Dashboard</h1>
+<p><button id="scan-btn">Start new scan</button> <span id="scan-msg"></span></p>
+<h3>Summary</h3>
+<ul>
+  <li>Products monitored: <b id="m-products"></b> (<span id="m-aisles"></span> aisles)</li>
+  <li>Shelves in stock: <b id="m-instock"></b>%</li>
+  <li>Needs attention: <b id="m-attention"></b> (<span id="m-empty"></span> empty, <span id="m-low"></span> low)</li>
+  <li>Robot status: <b id="m-robot"></b> - <span id="m-robot-aisle"></span></li>
+</ul>
+<h3>Recent shelf alerts</h3><table id="alerts" border="1"></table>
+<h3>Today's scanning progress</h3><progress id="progress" max="100"></progress> <span id="progress-text"></span>
+<script src="/app.js"></script><script>
+layout('index', 'Dashboard');
+async function load() {
+  const d = await api('/dashboard');
+  document.getElementById('m-products').textContent = d.products_monitored;
+  document.getElementById('m-aisles').textContent = d.aisles;
+  document.getElementById('m-instock').textContent = d.in_stock_pct;
+  document.getElementById('m-attention').textContent = d.needs_attention;
+  document.getElementById('m-empty').textContent = d.empty;
+  document.getElementById('m-low').textContent = d.low;
+  document.getElementById('m-robot').textContent = d.robot.status;
+  document.getElementById('m-robot-aisle').textContent = 'Aisle ' + d.robot.aisle;
+  document.getElementById('alerts').innerHTML = d.recent_alerts.map(a =>
+    `<tr><td>Aisle ${a.aisle} - ${a.category}<br>${a.product} - Shelf ${a.shelf_code}</td><td>${a.kind}</td><td>${ago(a.ts)}</td></tr>`).join('');
+  progress.value = d.scan_progress.pct;
+  document.getElementById('progress-text').textContent = `${d.scan_progress.pct}% (${d.scan_progress.aisles_done} of ${d.scan_progress.aisles_total} aisles)`;
+}
+document.getElementById('scan-btn').onclick = () => { location.href = '/shelves.html'; }; // scans = uploading a shelf image
+load(); setInterval(load, 10000);  // auto-refresh
+</script></body></html>
